@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ipaddress
+import os
 import re
 from pathlib import Path
 from typing import Iterable
@@ -64,6 +65,10 @@ ROLE_CAPABILITIES: dict[str, frozenset[str]] = {
         'nlq:query',
     }),
 }
+
+
+def aegis_scanning_enabled() -> bool:
+    return os.getenv('AEGIS_SCANNING_ENABLED', 'true').strip().lower() in ('1', 'true', 'yes', 'on')
 
 
 def sanitize_untrusted_text(text: str | None, max_length: int = 2000) -> tuple[str, list[str]]:

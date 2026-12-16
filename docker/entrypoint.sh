@@ -90,12 +90,18 @@ PY
 if [ "$DB_INITIALIZED" = "0" ]; then
     echo "$(date) First-time database initialization: creating tables..."
     faraday-manage create-tables
+    PASSWORD_PROVIDED=1
     if [ -z "$FARADAY_PASSWORD" ]; then
+        PASSWORD_PROVIDED=0
         FARADAY_PASSWORD=$(tr -dc 'A-Za-z0-9!@#%^&*_-' </dev/urandom | head -c 14; echo)
     fi
     echo "$(date) Creating admin superuser..."
     faraday-manage create-superuser --username "${FARADAY_USER:-aegis}" --password "$FARADAY_PASSWORD" --email "${FARADAY_EMAIL:-admin@aegis.local}"
-    echo "Admin user created -> username: ${FARADAY_USER:-aegis} password: $FARADAY_PASSWORD"
+    if [ "$PASSWORD_PROVIDED" = "1" ]; then
+        echo "Admin user created -> username: ${FARADAY_USER:-aegis}; password supplied through FARADAY_PASSWORD (redacted)."
+    else
+        echo "Admin user created -> username: ${FARADAY_USER:-aegis} password: $FARADAY_PASSWORD"
+    fi
 else
     echo "$(date) Existing PostgreSQL tables detected; skipping create-tables."
 fi

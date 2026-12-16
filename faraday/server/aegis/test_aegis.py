@@ -10,6 +10,9 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+from flask import Flask
+
+from faraday.server.api.modules.aegis import aegis_api
 from faraday.server.aegis.__main__ import make_handler
 from faraday.server.aegis.intelligence import benchmark_against_cvss, compute_aegis_risk
 from faraday.server.aegis.safety import check_least_privilege, sanitize_untrusted_text, validate_scan_target
@@ -305,6 +308,31 @@ class TestAegisEndToEnd(unittest.TestCase):
             headers={'X-AEGIS-Role': 'client'},
         )
         self.assertEqual(status_denied, 403)
+
+    def test_scanning_can_be_disabled_for_http_endpoints(self) -> None:
+        app = Flask(__name__)
+        app.register_blueprint(aegis_api, url_prefix='/_api')
+        client = app.test_client()
+
+        with patch.dict('os.environ', {'AEGIS_SCANNING_ENABLED': 'false'}):
+            with patch('faraday.server.api.modules.aegis.get_aegis_service') as get_service:
+                scan_response = client.post('/_api/v3/aegis/scans', json={})
+                verify_response = client.post('/_api/v3/aegis/remediations/example/verify', json={})
+
+        self.assertEqual(scan_response.status_code, 503)
+        self.assertEqual(verify_response.status_code, 503)
+        get_service.assert_not_called()
+
+        handler_cls = make_handler(self.service, self.tmp_dir / 'disabled_scan_demo')
+        with patch.dict('os.environ', {'AEGIS_SCANNING_ENABLED': 'false'}):
+            status, _, _ = _invoke_handler(
+                handler_cls,
+                'POST',
+                '/_api/v3/aegis/scans',
+                body={'workspace': 'http-ws'},
+                headers={'X-AEGIS-Role': 'admin'},
+            )
+        self.assertEqual(status, 503)
 
 
 if __name__ == '__main__':
