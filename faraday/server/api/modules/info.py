@@ -37,7 +37,7 @@ class InfoView(GenericView):
               description: Ok
         """
 
-        response = flask.jsonify({'Faraday Server': 'Running', 'Version': f_version})
+        response = flask.jsonify({'Project': 'AEGIS', 'AEGIS Server': 'Running', 'Faraday Server': 'Running', 'Version': f_version})
         response.status_code = 200
 
         return response

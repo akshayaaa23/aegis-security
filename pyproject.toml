@@ -1,7 +1,7 @@
 [project]
-name = "faradaysec"
+name = "aegis"
 dynamic = ["version"]
-description = "Open Source Collaborative Penetration Test and Vulnerability Management Platform https://www.faradaysec.com"
+description = "AEGIS — Autonomous Explainable Guarded Intelligent Security & Vulnerability Management Platform"
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [
@@ -101,6 +101,8 @@ Homepage = "https://github.com/infobyte/faraday"
 Source = "https://github.com/infobyte/faraday/"
 
 [project.scripts]
+aegis-server = "faraday.server.aegis.__main__:serve"
+aegis-manage = "faraday.manage:cli"
 faraday-server = "faraday.start_server:main"
 faraday-manage = "faraday.manage:cli"
 faraday-worker = "faraday.server.celery_worker:main"

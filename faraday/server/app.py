@@ -157,8 +157,10 @@ def register_blueprints(app):
         query_limits_settings_api  # pylint:disable=import-outside-toplevel
     from faraday.server.api.modules.agent_execution import agent_execution_api  # pylint:disable=import-outside-toplevel
     from faraday.server.api.modules.whats_new import whats_new_api  # pylint:disable=import-outside-toplevel
+    from faraday.server.api.modules.aegis import aegis_api, aegis_ui  # pylint:disable=import-outside-toplevel
 
     app.register_blueprint(ui)
+    app.register_blueprint(aegis_ui)
     app.register_blueprint(commandsrun_api, url_prefix=app.config['APPLICATION_PREFIX'])
     app.register_blueprint(globalcommands_api, url_prefix=app.config['APPLICATION_PREFIX'])
     app.register_blueprint(activityfeed_api, url_prefix=app.config['APPLICATION_PREFIX'])
@@ -196,6 +198,7 @@ def register_blueprints(app):
     app.register_blueprint(query_limits_settings_api, url_prefix=app.config['APPLICATION_PREFIX'])
     app.register_blueprint(agent_execution_api, url_prefix=app.config['APPLICATION_PREFIX'])
     app.register_blueprint(whats_new_api, url_prefix=app.config['APPLICATION_PREFIX'])
+    app.register_blueprint(aegis_api, url_prefix=app.config['APPLICATION_PREFIX'])
 
 
 def check_testing_configuration(testing, app):
@@ -643,6 +646,8 @@ def create_app(db_connection_string=None, testing=None, register_extensions_flag
     register_blueprints(app)
     register_handlers(app)
     app.view_functions['agent_api.AgentView:post'].is_public = True
+    app.view_functions['aegis_ui.aegis_index'].is_public = True
+    app.view_functions['aegis_ui.aegis_static'].is_public = True
 
     # Remove agents that where registered
     if not testing and remove_sids:

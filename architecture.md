@@ -1,6 +1,6 @@
-# Faraday Architecture
+# AEGIS Architecture
 
-Faraday is a comprehensive security platform that combines a Flask-based API with background task processing capabilities. The system is designed to handle both synchronous HTTP requests and real-time WebSocket communications, while efficiently processing long-running tasks through a distributed worker system.
+AEGIS is an AI-driven, explainable, guarded vulnerability management platform built on top of Faraday's Flask API, PostgreSQL database, Redis broker, and Celery worker stack.
 
 ## System Overview
 

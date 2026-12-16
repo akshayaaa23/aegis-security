@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AEGIS — Autonomous Vulnerability Management</title>
+  <link rel="stylesheet" href="/aegis/static/aegis.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">AE</div>
+        <div>
+          <h1>AEGIS Command Center</h1>
+          <p class="subtitle">Explainable Risk · Unified Scanner · Safe Auto-Remediation · Closed-Loop Verification</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <label class="control-pill">
+          <span>Workspace</span>
+          <input id="workspaceInput" type="text" value="aegis-demo" placeholder="workspace" />
+        </label>
+        <label class="control-pill">
+          <span>Role</span>
+          <select id="roleSelect" title="Test least-privilege RBAC">
+            <option value="admin">admin</option>
+            <option value="workspace_admin">workspace_admin</option>
+            <option value="pentester">pentester</option>
+            <option value="asset_owner">asset_owner</option>
+            <option value="client">client (read-only)</option>
+          </select>
+        </label>
+        <button id="btnSeedDemo" class="btn btn-primary">Seed &amp; Scan Demo</button>
+        <button id="btnExportSarif" class="btn btn-ghost">Export SARIF 2.1.0</button>
+        <a href="/" class="btn btn-ghost">Classic Console</a>
+      </div>
+    </header>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <section class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card">
+        <span class="kpi-label">Open Unique Findings</span>
+        <strong class="kpi-value" id="kpiOpen">0</strong>
+        <span class="kpi-sub" id="kpiTotalSub">0 total · 0 verified</span>
+      </div>
+      <div class="kpi-card accent-cyan">
+        <span class="kpi-label">Alert Fatigue Reduction</span>
+        <strong class="kpi-value" id="kpiFatigue">0%</strong>
+        <span class="kpi-sub" id="kpiFatigueSub">AEGIS vs CVSS-only</span>
+      </div>
+      <div class="kpi-card accent-emerald">
+        <span class="kpi-label">Duplicates Eliminated</span>
+        <strong class="kpi-value" id="kpiDedup">0</strong>
+        <span class="kpi-sub" id="kpiDedupSub">0% noise removed</span>
+      </div>
+      <div class="kpi-card accent-amber">
+        <span class="kpi-label">Avg Open Risk / KEV</span>
+        <strong class="kpi-value" id="kpiRisk">0</strong>
+        <span class="kpi-sub" id="kpiKevSub">0 CISA KEV open</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">MTTR &amp; Approvals</span>
+        <strong class="kpi-value" id="kpiMttr">0m</strong>
+        <span class="kpi-sub" id="kpiApprovalsSub">0 awaiting approval</span>
+      </div>
+      <div class="kpi-card" id="auditBadgeCard">
+        <span class="kpi-label">Audit Chain Integrity</span>
+        <strong class="kpi-value" id="kpiAudit">VALID</strong>
+        <span class="kpi-sub" id="kpiAuditSub">SHA-256 tamper-evident</span>
+      </div>
+    </section>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="overview">Overview &amp; Benchmark</button>
+      <button class="tab" data-tab="scanner">Unified Scanner</button>
+      <button class="tab" data-tab="findings">Prioritized Findings</button>
+      <button class="tab" data-tab="remediations">Remediation &amp; Verification</button>
+      <button class="tab" data-tab="nlq">NLQ Security Copilot</button>
+      <button class="tab" data-tab="audit">Audit Evidence</button>
+    </nav>
+
+    <main>
+      <!-- OVERVIEW -->
+      <section id="tab-overview" class="tab-panel active">
+        <div class="two-col">
+          <div class="panel">
+            <h2>Priority Tier Distribution</h2>
+            <p class="panel-desc">Real-world risk combining CVSS, FIRST EPSS, CISA KEV, exposure, criticality &amp; code reachability.</p>
+            <div id="priorityBars" class="bars"></div>
+          </div>
+          <div class="panel">
+            <h2>Risk Trend Snapshots</h2>
+            <p class="panel-desc">Live posture tracking across scans, triage, and closed-loop verification.</p>
+            <div id="riskTrendList" class="trend-list"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>AEGIS vs. CVSS-Only Prioritization Benchmark</h2>
+              <p class="panel-desc">Demonstrates how EPSS, KEV, internet exposure, and code reachability re-rank alerts.</p>
+            </div>
+            <span class="pill" id="benchmarkPill">0 CVSS urgent -> 0 AEGIS urgent</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Finding</th>
+                  <th>CVSS</th>
+                  <th>EPSS</th>
+                  <th>KEV</th>
+                  <th>Reachable</th>
+                  <th>AEGIS Score</th>
+                  <th>CVSS Rank -> AEGIS Rank</th>
+                </tr>
+              </thead>
+              <tbody id="benchmarkTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- UNIFIED SCANNER -->
+      <section id="tab-scanner" class="tab-panel">
+        <div class="panel">
+          <h2>Run Unified Multi-Surface Scan</h2>
+          <p class="panel-desc">Scan source code/SBOMs, live web URLs, network ports, or import CycloneDX/SARIF reports in one deduplicated pass.</p>
+          <form id="scanForm" class="scan-form">
+            <div class="form-grid">
+              <label>
+                <span>Local Project / Code / SBOM Path</span>
+                <input id="scanProjectPath" type="text" placeholder="e.g. C:\path\to\project" />
+              </label>
+              <label>
+                <span>Web Target URL (HTTP/HTTPS)</span>
+                <input id="scanWebUrl" type="url" placeholder="e.g. https://example.com" />
+              </label>
+              <label>
+                <span>Network Host / IP</span>
+                <input id="scanNetworkHost" type="text" placeholder="e.g. 127.0.0.1" />
+              </label>
+              <label>
+                <span>Ports (comma-separated, optional)</span>
+                <input id="scanPorts" type="text" placeholder="e.g. 80,443,5432,6379" />
+              </label>
+              <label>
+                <span>Business Criticality</span>
+                <select id="scanCriticality">
+                  <option value="critical">critical</option>
+                  <option value="high">high</option>
+                  <option value="medium" selected>medium</option>
+                  <option value="low">low</option>
+                </select>
+              </label>
+              <label class="checkbox-row">
+                <input id="scanInternetFacing" type="checkbox" checked />
+                <span>Internet-Facing Asset (+exposure multiplier)</span>
+              </label>
+            </div>
+            <label class="full-width">
+              <span>Optional CycloneDX SBOM / SARIF 2.1.0 JSON Payload</span>
+              <textarea id="scanExternalJson" rows="4" placeholder='{"bomFormat": "CycloneDX", "components": [{"name": "requests", "version": "2.31.0"}]}'></textarea>
+            </label>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Launch Unified Scan</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h2>Recent Scan Runs</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Scan ID</th>
+                  <th>Workspace</th>
+                  <th>Raw Findings</th>
+                  <th>Unique After Dedup</th>
+                  <th>Duplicates Removed</th>
+                  <th>Triggered By</th>
+                  <th>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody id="scansTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PRIORITIZED FINDINGS -->
+      <section id="tab-findings" class="tab-panel">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Deduplicated Vulnerability Inventory</h2>
+              <p class="panel-desc">Sorted by real-world AEGIS score. Click any finding to inspect its explainable scoring math or launch remediation.</p>
+            </div>
+            <select id="findingStatusFilter">
+              <option value="">All Statuses</option>
+              <option value="open">open</option>
+              <option value="re-opened">re-opened</option>
+              <option value="verified">verified</option>
+              <option value="closed">closed</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Priority</th>
+                  <th>AEGIS</th>
+                  <th>Finding &amp; Location</th>
+                  <th>Signals (CVSS / EPSS / KEV / Reach)</th>
+                  <th>Sources (Dedup)</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="findingsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="findingDetailCard" class="panel hidden">
+          <div class="panel-head">
+            <h2 id="detailTitle">Finding Details</h2>
+            <button id="btnCloseDetail" class="btn btn-ghost">Close</button>
+          </div>
+          <p id="detailRationale" class="rationale-box"></p>
+          <pre id="detailFactors" class="code-box"></pre>
+        </div>
+      </section>
+
+      <!-- REMEDIATION & VERIFICATION -->
+      <section id="tab-remediations" class="tab-panel">
+        <div class="panel">
+          <h2>Autonomous Remediation &amp; Closed-Loop Verification Queue</h2>
+          <p class="panel-desc">Every fix passes automated validation, a human approval gate, rollback snapshot capture, and post-fix verification rescan.</p>
+          <div id="remediationsList" class="rem-list"></div>
+        </div>
+      </section>
+
+      <!-- NLQ -->
+      <section id="tab-nlq" class="tab-panel">
+        <div class="panel">
+          <h2>Natural-Language Security Posture Querying</h2>
+          <p class="panel-desc">Ask plain-English questions. Inputs pass prompt-injection sanitization and compile to deterministic Faraday filters.</p>
+          <div class="nlq-samples">
+            <button class="chip" data-q="Show CISA KEV vulnerabilities on internet-facing assets">CISA KEV + Internet-Facing</button>
+            <button class="chip" data-q="What is our MTTR and alert fatigue reduction?">MTTR &amp; Alert Fatigue Benchmark</button>
+            <button class="chip" data-q="Which findings have pending remediation approvals?">Pending Approvals</button>
+            <button class="chip" data-q="Why is CVE-2021-44228 ranked P0?">Explain P0 Score</button>
+            <button class="chip" data-q="Check audit chain integrity">Audit Chain Status</button>
+          </div>
+          <form id="nlqForm" class="nlq-form">
+            <input id="nlqInput" type="text" placeholder="Ask AEGIS about risk, KEV exposure, MTTR, or remediation state..." />
+            <button type="submit" class="btn btn-primary">Query</button>
+          </form>
+          <div id="nlqResult" class="nlq-result hidden">
+            <h3>Grounded Answer</h3>
+            <p id="nlqAnswer" class="rationale-box"></p>
+            <div class="two-col">
+              <div>
+                <h4>Faraday Filter Query</h4>
+                <pre id="nlqFilter" class="code-box"></pre>
+              </div>
+              <div>
+                <h4>Matched Findings (<span id="nlqMatchedCount">0</span>)</h4>
+                <ul id="nlqMatches" class="match-list"></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- AUDIT -->
+      <section id="tab-audit" class="tab-panel">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Tamper-Evident Audit Evidence Log</h2>
+              <p class="panel-desc">SHA-256 hash-chained log of every scan, triage, approval, patch application, rollback, and access denial.</p>
+            </div>
+            <span class="pill" id="auditStatusPill">Chain Valid</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Seq</th>
+                  <th>Timestamp</th>
+                  <th>Actor (Role)</th>
+                  <th>Action</th>
+                  <th>Target</th>
+                  <th>Details</th>
+                  <th>Entry Hash</th>
+                </tr>
+              </thead>
+              <tbody id="auditTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/aegis/static/aegis.js"></script>
+</body>
+</html>

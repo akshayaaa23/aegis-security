@@ -1,10 +1,8 @@
-# ![logo](./docs/images/faraday_logo.svg)
-![](https://img.shields.io/twitter/follow/faradaysec)
-![](https://img.shields.io/docker/pulls/faradaysec/faraday)
----
+# AEGIS — Autonomous Explainable Guarded Intelligent Security
 
+### Open Source AI-Driven Vulnerability Management Platform
 
-### Open Source Vulnerability Manager
+AEGIS extends the Faraday security core with unified multi-surface scanning, explainable risk prioritization (CVSS + EPSS + CISA KEV + exposure + reachability), autonomous patch generation with human approval gates, closed-loop rescan verification, tamper-evident SHA-256 audit logs, natural-language posture querying, and the AEGIS Command Center frontend (`/aegis` or `python -m faraday.server.aegis`).
 
 Security has two difficult tasks: designing smart ways of getting new information, and keeping track of findings to improve remediation efforts. With Faraday, you may focus on discovering vulnerabilities while we help you with the rest. Just use it in your terminal and get your work organized on the run.
 Faraday was made to let you take advantage of the available tools in the community in a truly multiuser way.
