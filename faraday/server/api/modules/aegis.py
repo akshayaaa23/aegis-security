@@ -7,6 +7,7 @@ from flask import Blueprint, current_app, jsonify, render_template, request, sen
 from flask_login import current_user
 
 from faraday.server.aegis.service import AegisPermissionError, AegisService
+from faraday.server.aegis.safety import aegis_scanning_enabled
 from faraday.server.config import CONST_FARADAY_HOME_PATH
 
 aegis_api = Blueprint('aegis_api', __name__)
@@ -79,6 +80,8 @@ def list_scans():
 
 @aegis_api.route('/v3/aegis/scans', methods=['POST'])
 def create_scan():
+    if not aegis_scanning_enabled():
+        return jsonify({'error': 'Scan execution is disabled on this deployment.'}), 503
     body = _json_body()
     actor, roles = _actor_context()
     res = get_aegis_service().run_unified_scan(
@@ -184,6 +187,8 @@ def apply_remediation(rem_id: str):
 
 @aegis_api.route('/v3/aegis/remediations/<rem_id>/verify', methods=['POST'])
 def verify_remediation(rem_id: str):
+    if not aegis_scanning_enabled():
+        return jsonify({'error': 'Rescan-based verification is disabled on this deployment.'}), 503
     actor, roles = _actor_context()
     return jsonify(get_aegis_service().verify_remediation(rem_id, actor=actor, roles=roles))
 

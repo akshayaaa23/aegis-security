@@ -32,6 +32,9 @@ $ docker-compose up
 ```
 If you want to customize, you can find an example config over here [Link](https://docs.faradaysec.com/Install-guide-Docker/)
 
+### Render (free demo)
+
+Create a Render Blueprint from this repository and select `render.yaml`. This demo deploys only the web/API service: Celery workers and AEGIS scan/rescan endpoints are disabled. Render's free services are ephemeral and the free database has limited retention, so do not use this configuration for production data.
 
 ### Docker
 

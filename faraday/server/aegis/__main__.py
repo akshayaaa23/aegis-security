@@ -15,6 +15,7 @@ if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
 from faraday.server.aegis.service import AegisPermissionError, AegisService
+from faraday.server.aegis.safety import aegis_scanning_enabled
 from faraday.server.aegis.storage import AegisStore
 
 SERVER_DIR = Path(__file__).resolve().parent.parent
@@ -120,6 +121,9 @@ def make_handler(service: AegisService, demo_workspace_dir: Path):
             try:
                 body = self._read_json()
                 if path == '/_api/v3/aegis/scans':
+                    if not aegis_scanning_enabled():
+                        self._send_json({'error': 'Scan execution is disabled on this deployment.'}, 503)
+                        return
                     res = service.run_unified_scan(
                         workspace=body.get('workspace') or 'default',
                         project_path=body.get('project_path'),
@@ -172,6 +176,9 @@ def make_handler(service: AegisService, demo_workspace_dir: Path):
                     elif action == 'apply':
                         res = service.apply_remediation(rem_id, actor=actor, roles=roles)
                     elif action == 'verify':
+                        if not aegis_scanning_enabled():
+                            self._send_json({'error': 'Rescan-based verification is disabled on this deployment.'}, 503)
+                            return
                         res = service.verify_remediation(rem_id, actor=actor, roles=roles)
                     elif action == 'rollback':
                         res = service.rollback_remediation(rem_id, actor=actor, roles=roles)

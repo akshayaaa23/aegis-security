@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: aegis-security
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /_api/config
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: aegis-security-db
+          property: connectionString
+      - key: CELERY_ENABLED
+        value: "false"
+      - key: AEGIS_SCANNING_ENABLED
+        value: "false"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: FARADAY_PASSWORD
+        generateValue: true
+      - key: FARADAY_USER
+        value: aegis
+      - key: FARADAY_EMAIL
+        value: admin@aegis.local
+
+databases:
+  - name: aegis-security-db
+    databaseName: faraday
+    user: aegis
+    plan: free
+    postgresMajorVersion: "16"
